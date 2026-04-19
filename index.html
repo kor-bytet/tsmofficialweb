@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titan Speakerman • Leaks & Next Drops • v2.5</title>
+  
+    <link rel="icon" type="image/png" href="https://i.imgur.com/SMGL1sl.jpeg">
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; }
+      
+        .hero-bg {
+            background: linear-gradient(135deg, #0a0a0a, #3b0000);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-bg::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 30% 20%, rgba(255,50,50,0.35) 0%, transparent 70%);
+            animation: pulse 8s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        .neon-text {
+            color: #ffffff;
+            font-weight: 900;
+            letter-spacing: -4px;
+            text-shadow:
+                0 0 25px #ff0000,
+                0 0 50px #ff0000,
+                0 0 90px #ff0000,
+                0 0 130px #ff0000;
+            animation: neonFlicker 2.8s infinite alternate ease-in-out;
+        }
+        .neon-text:hover {
+            animation: neonFlicker 1.2s infinite alternate ease-in-out;
+            text-shadow:
+                0 0 35px #ff0000,
+                0 0 70px #ff0000,
+                0 0 120px #ff0000,
+                0 0 180px #ff0000;
+        }
+        @keyframes neonFlicker {
+            0% { text-shadow: 0 0 25px #ff0000, 0 0 50px #ff0000, 0 0 90px #ff0000; }
+            50% { text-shadow: 0 0 35px #ff0000, 0 0 70px #ff0000, 0 0 120px #ff0000, 0 0 160px #ff0000; }
+            100% { text-shadow: 0 0 25px #ff0000, 0 0 50px #ff0000, 0 0 90px #ff0000; }
+        }
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: scale(1.08) translateY(-12px);
+            box-shadow: 0 0 45px rgba(255, 30, 30, 0.9);
+        }
+        #died-grid .card-hover:hover {
+            transform: scale(1.08) translateY(-12px);
+            box-shadow: 0 0 45px rgba(255, 165, 0, 0.95);
+        }
+        .section {
+            opacity: 0;
+            transform: translateY(60px) scale(0.95);
+            transition: all 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .section.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        canvas#particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .version-badge {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(0, 0, 0, 0.85);
+            color: #ff4444;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            padding: 6px 16px;
+            border-radius: 9999px;
+            border: 2px solid #ff4444;
+            box-shadow: 0 0 25px #ff4444;
+            z-index: 10;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #111;
+            color: #fff;
+            padding: 14px 24px;
+            border-radius: 9999px;
+            border: 1px solid #ff4444;
+            box-shadow: 0 10px 30px rgba(255,68,68,0.4);
+            display: none;
+            align-items: center;
+            gap: 12px;
+            z-index: 99999;
+            animation: toastPop 0.4s ease forwards;
+        }
+        @keyframes toastPop {
+            from { transform: translate(-50%, 40px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .admin-panel { display: none; }
+        .admin-panel.logged-in { display: flex; }
+        .admin-content {
+            max-height: 92vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #ef4444 #27272a;
+        }
+        .close-btn {
+            position: absolute; top: 24px; right: 32px;
+            width: 48px; height: 48px; display: flex;
+            align-items: center; justify-content: center;
+            font-size: 30px; color: #9ca3af;
+            background: rgba(0,0,0,0.7); border-radius: 9999px;
+            z-index: 50; cursor: pointer; transition: all 0.2s;
+        }
+        .close-btn:hover { background: #ef4444; color: white; transform: rotate(90deg); }
+        .image-card { height: 200px; object-fit: cover; border-radius: 16px; }
+        .progress-bar {
+            height: 8px;
+            background: #27272a;
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+        .progress-bar-inner {
+            height: 100%;
+            background: linear-gradient(to right, #10b981, #34d399);
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .search-container {
+            transition: all 0.3s ease;
+        }
+        .search-container:focus-within {
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+        }
+        .feedback-card {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-black text-white">
+    <nav class="fixed top-0 w-full bg-black/90 backdrop-blur-lg z-50 border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
+            <div id="nav-brand" class="flex items-center gap-3 text-3xl font-bold cursor-pointer">
+                <i class="fab fa-youtube text-red-600"></i>
+                <span id="channel-name-nav">Titan Speakerman</span>
+            </div>
+           
+            <!-- Global Search Bar -->
+            <div class="hidden md:flex items-center bg-zinc-900/80 border border-white/10 focus-within:border-red-500 rounded-2xl px-4 py-2 w-72 transition-all search-container">
+                <i class="fas fa-search text-zinc-400 mr-3"></i>
+                <input id="global-search" type="text" placeholder="Search leaks, videos, drops..."
+                       class="bg-transparent text-sm w-full focus:outline-none text-white placeholder-zinc-500">
+                <button id="clear-search" class="text-zinc-400 hover:text-white ml-2 hidden transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+           
+            <div class="hidden md:flex items-center gap-7 text-lg font-medium ml-12">
+                <a href="#home" class="nav-link hover:text-red-500 transition-colors">Home</a>
+                <a href="#videos" class="nav-link hover:text-red-500 transition-colors">Videos</a>
+                <a href="#popular" class="nav-link hover:text-red-500 transition-colors">Most Popular</a>
+                <a href="#leaks" class="nav-link hover:text-red-500 transition-colors">Leaks</a>
+                <a href="#died" class="nav-link hover:text-orange-500 transition-colors">Died</a>
+                <a href="#upcoming" class="nav-link hover:text-red-500 transition-colors">Next Drops</a>
+                <a href="#feedback" class="nav-link hover:text-red-500 transition-colors font-semibold">Feedback</a>
+            </div>
+            <button id="hamburger" class="md:hidden text-3xl"><i class="fas fa-bars"></i></button>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden bg-black/95 border-t border-white/10 px-6 py-4 flex flex-col gap-4 text-lg"></div>
+    </nav>
+
+    <!-- HERO -->
+    <section id="home" class="hero-bg min-h-screen flex items-center pt-20 section relative">
+        <canvas id="particles" width="1920" height="1080"></canvas>
+        <div class="version-badge">v2.5</div>
+        <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center relative z-10">
+            <div class="space-y-6">
+                <h1 id="hero-title" class="text-6xl md:text-7xl font-bold leading-none neon-text">TITAN SPEAKERMAN</h1>
+                <p id="hero-desc" class="text-2xl text-zinc-300">I make "entertaining" content</p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="https://youtube.com/@Dafuqboom_fan92" target="_blank" id="subscribe-btn" class="bg-red-600 hover:bg-red-700 px-8 py-4 rounded-3xl text-lg font-semibold flex items-center gap-3">
+                        <i class="fab fa-youtube"></i> SUBSCRIBE
+                    </a>
+                    <button onclick="document.getElementById('leaks').scrollIntoView({ behavior: 'smooth', block: 'start' })" class="border-2 border-red-500 hover:border-red-400 px-8 py-4 rounded-3xl text-lg font-semibold">See latest leaks</button>
+                </div>
+            </div>
+            <div class="relative">
+                <div class="aspect-video bg-zinc-900 rounded-3xl overflow-hidden shadow-2xl border border-red-500/30">
+                    <iframe id="featured-video" width="100%" height="100%"
+                            src="https://www.youtube.com/embed/TbO8xOEeYC8"
+                            frameborder="0" allowfullscreen
+                            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- VIDEOS -->
+    <section id="videos" class="py-20 md:py-24 bg-zinc-950 section">
+        <div class="max-w-7xl mx-auto px-6">
+            <h2 class="text-4xl md:text-5xl font-bold mb-8 flex items-center gap-3"><i class="fab fa-youtube text-red-600"></i> Latest Videos</h2>
+            <div id="videos-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+    </section>
+
+    <!-- POPULAR -->
+    <section id="popular" class="py-20 md:py-24 bg-black section">
+        <div class="max-w-7xl mx-auto px-6">
+            <h2 class="text-4xl md:text-5xl font-bold mb-8 flex items-center gap-3"><i class="fab fa-youtube text-red-600"></i> Most Popular</h2>
+            <div id="popular-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+    </section>
+
+    <!-- LEAKS -->
+    <section id="leaks" class="py-20 md:py-24 bg-zinc-950 section">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex justify-between items-end mb-8">
+                <h2 class="text-4xl md:text-5xl font-bold">🔥 Leaks</h2>
+                <p class="text-zinc-400 text-lg">Exclusive info before anyone else</p>
+            </div>
+            <div id="leaks-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+    </section>
+
+    <!-- DIED -->
+    <section id="died" class="py-20 md:py-24 bg-black section">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex justify-between items-end mb-8">
+                <h2 class="text-4xl md:text-5xl font-bold">💀 Died</h2>
+                <p class="text-zinc-400 text-lg">Leaks & info about the Died series</p>
+            </div>
+            <div id="died-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+    </section>
+
+    <!-- UPCOMING -->
+    <section id="upcoming" class="py-20 md:py-24 bg-zinc-950 section">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex justify-between items-end mb-8">
+                <h2 class="text-4xl md:text-5xl font-bold">📅 Next Drops</h2>
+                <p class="text-zinc-400 text-lg">What’s coming soon</p>
+            </div>
+            <div id="upcoming-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+    </section>
+
+    <!-- FEEDBACK FORUM v2.5 -->
+    <section id="feedback" class="py-20 md:py-24 bg-black section">
+        <div class="max-w-3xl mx-auto px-6">
+            <div class="text-center mb-12">
+                <div class="inline-flex items-center gap-3 bg-red-950 text-red-400 px-5 py-1.5 rounded-full text-sm font-bold mb-4">
+                    <i class="fas fa-lightbulb"></i> NEW IN v2.5
+                </div>
+                <h2 class="text-5xl font-bold mb-4">Feedback Forum</h2>
+                <p class="text-xl text-zinc-400 max-w-md mx-auto">Got an idea for a new leak, video, or feature? Share it with the admin!</p>
+            </div>
+
+            <div class="bg-zinc-900 border border-white/10 rounded-3xl p-8 md:p-10">
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-zinc-400 mb-2">Your Name (optional)</label>
+                        <input id="feedback-name" type="text" placeholder="Anonymous" 
+                               class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 text-white placeholder-zinc-500 focus:outline-none focus:border-red-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-zinc-400 mb-2">Your Idea or Feedback</label>
+                        <textarea id="feedback-message" rows="5" placeholder="I think it would be cool if..." 
+                                  class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 resize-y"></textarea>
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <button onclick="submitFeedback()" id="feedback-submit-btn"
+                                class="flex-1 bg-red-600 hover:bg-red-700 py-4 rounded-2xl font-bold text-lg transition-all flex items-center justify-center gap-3">
+                            <i class="fas fa-paper-plane"></i> 
+                            <span>SEND TO ADMIN</span>
+                        </button>
+                    </div>
+                    
+                    <div id="feedback-cooldown" class="hidden text-center text-sm text-red-400 font-medium">
+                        Please wait <span id="cooldown-seconds">300</span>s before sending another idea
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ADMIN PANEL -->
+    <div id="admin-panel" class="admin-panel fixed inset-0 bg-black/95 z-[9999] items-center justify-center p-4 md:p-8">
+        <div onclick="if(event.target.id === 'admin-panel') hideAdmin()" class="absolute inset-0"></div>
+        <div class="admin-content max-w-6xl w-full bg-zinc-900 rounded-3xl p-6 md:p-8 relative max-h-[92vh] overflow-y-auto">
+            <div onclick="hideAdmin()" class="close-btn">✕</div>
+          
+            <div class="flex justify-between items-center mb-8 sticky top-0 bg-zinc-900 z-10 py-3 border-b border-white/10">
+                <h2 class="text-3xl md:text-4xl font-bold flex items-center gap-3"><i class="fas fa-cog"></i> ADMIN PANEL <span class="text-red-500 text-xl">v2.5</span></h2>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Add New Video -->
+                <div class="border border-white/10 rounded-3xl p-6 bg-zinc-950">
+                    <h3 class="text-xl font-semibold mb-6 flex items-center gap-2"><i class="fas fa-video"></i> Add New Video</h3>
+                    <input id="video-title" type="text" placeholder="Video title" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <input id="video-id" type="text" placeholder="YouTube link or video ID" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <button onclick="addVideo()" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-2xl font-semibold">Add to Latest Videos</button>
+                </div>
+                
+                <!-- Add Most Popular -->
+                <div class="border border-white/10 rounded-3xl p-6 bg-zinc-950">
+                    <h3 class="text-xl font-semibold mb-6 flex items-center gap-2"><i class="fas fa-fire"></i> Add Most Popular</h3>
+                    <input id="popular-title" type="text" placeholder="Video title" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <input id="popular-id" type="text" placeholder="YouTube link or video ID" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <button onclick="addPopular()" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-2xl font-semibold">Add to Most Popular</button>
+                </div>
+                
+                <!-- Add / Edit Leak -->
+                <div class="border border-white/10 rounded-3xl p-6 bg-zinc-950">
+                    <h3 class="text-xl font-semibold mb-6 flex items-center gap-2"><i class="fas fa-fire"></i> Add / Edit Leak</h3>
+                    <input id="leak-title" type="text" placeholder="Leak title" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <input id="leak-image" type="text" placeholder="Image URL (optional)" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <textarea id="leak-content" rows="3" placeholder="Full leak text or description" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none"></textarea>
+                    <button onclick="addLeak()" id="leak-btn" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-2xl font-semibold">Publish Leak</button>
+                </div>
+                
+                <!-- Add / Edit Died -->
+                <div class="border border-white/10 rounded-3xl p-6 bg-zinc-950">
+                    <h3 class="text-xl font-semibold mb-6 flex items-center gap-2"><i class="fas fa-skull"></i> Add / Edit Died</h3>
+                    <input id="died-title" type="text" placeholder="Died leak title" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <input id="died-image" type="text" placeholder="Image URL (optional)" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <textarea id="died-content" rows="3" placeholder="Full Died leak text or description" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none"></textarea>
+                    <button onclick="addDied()" id="died-btn" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-2xl font-semibold">Publish Died Leak</button>
+                </div>
+                
+                <!-- Add / Edit Next Drop -->
+                <div class="border border-white/10 rounded-3xl p-6 bg-zinc-950">
+                    <h3 class="text-xl font-semibold mb-6 flex items-center gap-2"><i class="fas fa-calendar"></i> Add / Edit Next Drop</h3>
+                    <input id="upcoming-title" type="text" placeholder="Video title" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <input id="upcoming-image" type="text" placeholder="Image URL (optional)" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <textarea id="upcoming-teaser" rows="3" placeholder="Teaser text about the next post" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none"></textarea>
+                    <input id="upcoming-date" type="text" placeholder="Expected date (e.g. April 10)" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 mb-4 text-white placeholder-zinc-500 focus:outline-none">
+                    <div class="mt-3">
+                        <label class="block text-zinc-400 text-sm mb-1">Progress (%)</label>
+                        <input id="upcoming-progress" type="number" min="0" max="100" value="0" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 text-white focus:outline-none">
+                    </div>
+                    <button onclick="addUpcoming()" id="upcoming-btn" class="w-full bg-red-600 hover:bg-red-700 py-4 rounded-2xl font-semibold mt-4">Add to Next Drops</button>
+                </div>
+                
+                <!-- Settings -->
+                <div class="border border-white/10 rounded-3xl p-6 bg-zinc-950 md:col-span-3">
+                    <h3 class="text-xl font-semibold mb-6">Quick Settings + Backup</h3>
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block text-zinc-400 mb-2">Channel Name</label>
+                            <input id="settings-name" type="text" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 mb-2">Channel Description</label>
+                            <textarea id="settings-desc" rows="2" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 text-white focus:outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 mb-2">Featured Video (link or ID)</label>
+                            <input id="settings-featured" type="text" class="w-full bg-black border border-white/20 rounded-2xl px-5 py-4 text-white focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-4 pt-6 border-t border-white/10 mt-6">
+                        <button onclick="exportData()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 py-4 rounded-2xl font-semibold">📤 Export All Data</button>
+                        <button onclick="importData()" class="flex-1 bg-amber-600 hover:bg-amber-700 py-4 rounded-2xl font-semibold">📥 Import Data</button>
+                        <button onclick="saveSettings()" class="flex-1 bg-white text-black py-4 rounded-2xl font-semibold">Save Settings</button>
+                        <button onclick="logout()" class="flex-1 border border-white/30 py-4 rounded-2xl font-semibold">Logout</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- FEEDBACK INBOX -->
+            <div class="mt-12 border border-red-500/30 rounded-3xl p-6 bg-zinc-950">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-2xl font-bold flex items-center gap-3 text-red-400">
+                        <i class="fas fa-inbox"></i> FEEDBACK INBOX
+                        <span id="feedback-count" class="text-sm bg-red-500 text-white px-3 py-0.5 rounded-full font-mono">0</span>
+                    </h3>
+                    <button onclick="clearAllFeedback()" class="text-xs px-4 py-2 border border-red-500/50 hover:bg-red-950 rounded-2xl text-red-400 transition-colors">Clear All</button>
+                </div>
+                
+                <div id="feedback-inbox" class="space-y-4 max-h-[420px] overflow-y-auto pr-2">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+            
+            <div class="mt-12">
+                <h3 class="text-lg font-semibold mb-4 text-red-400">Current Content (click to edit • red to delete)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm" id="admin-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <i class="fas fa-check-circle text-emerald-400"></i>
+        <span id="toast-text" class="font-medium"></span>
+    </div>
+
+    <footer class="bg-black border-t border-white/10 py-12 text-center text-zinc-500 text-sm">
+        <div class="max-w-7xl mx-auto px-6">Made for Titan Speakerman • All leaks are for entertainment only • v2.5</div>
+    </footer>
+
+    <script>
+        // ==================== YOUR NEW FIREBASE CONFIG ====================
+        const firebaseConfig = {
+  apiKey: "AIzaSyA9P9XjiTvhWxvu09qBQ5lhh9MiDfcqet8",
+  authDomain: "tsmofficialweb-22409.firebaseapp.com",
+  databaseURL: "https://tsmofficialweb-22409-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "tsmofficialweb-22409",
+  storageBucket: "tsmofficialweb-22409.firebasestorage.app",
+  messagingSenderId: "164437876120",
+  appId: "1:164437876120:web:e6a996be4bfd3770dedfed",
+  measurementId: "G-4LCV4395ED"
+};
+
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const dataRef = db.ref("titanSpeakermanData");
+        
+        let currentPassword = "admin123";
+        let data = {
+            channelName: "Titan Speakerman",
+            description: "I make \"entertaining\" content",
+            subCount: "124K",
+            videoCount: "87",
+            featuredVideoId: "TbO8xOEeYC8",
+            videos: [],
+            popularVideos: [],
+            leaks: [],
+            died: [],
+            upcoming: [],
+            feedbacks: []
+        };
+        
+        let editingType = null;
+        let editingIndex = null;
+        let searchTerm = "";
+        let feedbackCooldown = false;
+
+        // ==================== ALL FUNCTIONS (Full v2.5) ====================
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toast-text").textContent = message;
+            toast.style.display = "flex";
+            setTimeout(() => { toast.style.display = "none"; }, 2800);
+        }
+
+        function extractVideoId(input) {
+            if (!input) return "";
+            const regex = /(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/;
+            const match = input.match(regex);
+            return match ? match[1] : input.trim();
+        }
+
+        function formatTimeAgo(timestamp) {
+            const now = Date.now();
+            const diff = Math.floor((now - timestamp) / 1000);
+            if (diff < 25) return "Just now";
+            if (diff < 60) return diff + "s ago";
+            if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+            if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+            return Math.floor(diff / 86400) + "d ago";
+        }
+
+        function loadData() {
+            dataRef.on("value", (snapshot) => {
+                const saved = snapshot.val();
+                if (saved) {
+                    data = { ...data, ...saved };
+                    if (!data.feedbacks) data.feedbacks = [];
+                    
+                    document.getElementById("channel-name-nav").textContent = data.channelName;
+                    document.getElementById("hero-title").textContent = data.channelName;
+                    document.getElementById("hero-desc").textContent = data.description;
+                    document.getElementById("featured-video").src = `https://www.youtube.com/embed/${data.featuredVideoId}`;
+                    renderAll();
+                    renderFeedbackInbox();
+                }
+            });
+        }
+
+        function saveData() {
+            dataRef.set(data);
+        }
+
+        function renderAll() {
+            renderVideos();
+            renderPopular();
+            renderLeaks();
+            renderDied();
+            renderUpcoming();
+            renderAdminList();
+            applySearchFilter();
+        }
+
+        function applySearchFilter() {
+            const term = searchTerm.toLowerCase().trim();
+            const cards = document.querySelectorAll("#videos-grid .card-hover, #popular-grid .card-hover, #leaks-grid .card-hover, #died-grid .card-hover, #upcoming-grid .card-hover");
+           
+            cards.forEach(card => {
+                if (!term) {
+                    card.style.display = "";
+                } else {
+                    const text = card.textContent.toLowerCase();
+                    card.style.display = text.includes(term) ? "" : "none";
+                }
+            });
+        }
+
+        function setupSearch() {
+            const searchInput = document.getElementById("global-search");
+            const clearBtn = document.getElementById("clear-search");
+            if (!searchInput || !clearBtn) return;
+            
+            searchInput.addEventListener("input", () => {
+                searchTerm = searchInput.value;
+                applySearchFilter();
+                clearBtn.classList.toggle("hidden", !searchTerm);
+            });
+            
+            clearBtn.addEventListener("click", () => {
+                searchInput.value = "";
+                searchTerm = "";
+                applySearchFilter();
+                clearBtn.classList.add("hidden");
+            });
+        }
+
+        // ==================== RENDER FUNCTIONS ====================
+        function renderVideos() {
+            const container = document.getElementById("videos-grid");
+            container.innerHTML = data.videos.map(v => `
+                <div class="card-hover bg-zinc-900 rounded-3xl overflow-hidden">
+                    <div class="aspect-video"><iframe width="100%" height="100%" src="https://www.youtube.com/embed/${v.id}" frameborder="0" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="p-6"><h4 class="font-semibold text-xl">${v.title}</h4></div>
+                </div>
+            `).join("");
+        }
+
+        function renderPopular() {
+            const container = document.getElementById("popular-grid");
+            container.innerHTML = data.popularVideos.map(v => `
+                <div class="card-hover bg-zinc-900 rounded-3xl overflow-hidden">
+                    <div class="aspect-video"><iframe width="100%" height="100%" src="https://www.youtube.com/embed/${v.id}" frameborder="0" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="p-6"><h4 class="font-semibold text-xl">${v.title}</h4></div>
+                </div>
+            `).join("");
+        }
+
+        function renderLeaks() {
+            const container = document.getElementById("leaks-grid");
+            container.innerHTML = data.leaks.map(l => `
+                <div class="card-hover bg-zinc-900 rounded-3xl overflow-hidden flex flex-col">
+                    ${l.imageUrl ? `<img src="${l.imageUrl}" class="image-card w-full">` : ''}
+                    <div class="p-8 flex-1">
+                        <div class="text-red-500 text-sm font-bold mb-2">${formatTimeAgo(l.timestamp)}</div>
+                        <h3 class="text-2xl font-semibold mb-4">${l.title}</h3>
+                        <p class="text-zinc-300 leading-relaxed">${l.content}</p>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function renderDied() {
+            const container = document.getElementById("died-grid");
+            container.innerHTML = data.died.map(d => `
+                <div class="card-hover bg-zinc-900 rounded-3xl overflow-hidden flex flex-col">
+                    ${d.imageUrl ? `<img src="${d.imageUrl}" class="image-card w-full">` : ''}
+                    <div class="p-8 flex-1">
+                        <div class="text-orange-500 text-sm font-bold mb-2">${formatTimeAgo(d.timestamp)}</div>
+                        <h3 class="text-2xl font-semibold mb-4">${d.title}</h3>
+                        <p class="text-zinc-300 leading-relaxed">${d.content}</p>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function renderUpcoming() {
+            const container = document.getElementById("upcoming-grid");
+            container.innerHTML = data.upcoming.map(u => `
+                <div class="card-hover bg-zinc-900 rounded-3xl overflow-hidden flex flex-col">
+                    ${u.imageUrl ? `<img src="${u.imageUrl}" class="image-card w-full">` : ''}
+                    <div class="p-8 flex-1">
+                        <div class="text-emerald-400 text-sm font-bold mb-2 countdown" data-date="${u.date}">EXPECTED ${u.date}</div>
+                        <h3 class="text-2xl font-semibold mb-4">${u.title}</h3>
+                        <p class="text-zinc-300 leading-relaxed mb-6">${u.teaser}</p>
+                        <div class="progress-bar">
+                            <div class="progress-bar-inner" style="width: ${u.progress || 0}%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs mt-2 text-zinc-400">
+                            <span>Progress</span>
+                            <span class="font-semibold text-emerald-400">${u.progress || 0}%</span>
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function renderAdminList() {
+            const container = document.getElementById("admin-list");
+            let html = "";
+            data.videos.forEach((v, i) => html += `<div onclick="deleteVideo(${i})" class="bg-black p-4 rounded-2xl cursor-pointer hover:bg-red-950"><span class="font-medium">${v.title}</span><span class="text-red-500 text-xs ml-2">LATEST</span></div>`);
+            data.popularVideos.forEach((v, i) => html += `<div onclick="deletePopular(${i})" class="bg-black p-4 rounded-2xl cursor-pointer hover:bg-red-950"><span class="font-medium">${v.title}</span><span class="text-red-500 text-xs ml-2">POPULAR</span></div>`);
+            data.leaks.forEach((l, i) => html += `
+                <div class="bg-black p-4 rounded-2xl cursor-pointer hover:bg-zinc-900 flex justify-between items-center">
+                    <div onclick="editLeak(${i})" class="flex-1"><span class="font-medium">${l.title}</span></div>
+                    <div class="flex gap-2">
+                        <button onclick="editLeak(${i}); event.stopImmediatePropagation()" class="text-blue-400 text-xs px-3 py-1">Edit</button>
+                        <button onclick="deleteLeak(${i}); event.stopImmediatePropagation()" class="text-red-500 text-xs px-3 py-1">Delete</button>
+                    </div>
+                </div>`);
+            data.died.forEach((d, i) => html += `
+                <div class="bg-black p-4 rounded-2xl cursor-pointer hover:bg-zinc-900 flex justify-between items-center">
+                    <div onclick="editDied(${i})" class="flex-1"><span class="font-medium">${d.title}</span></div>
+                    <div class="flex gap-2">
+                        <button onclick="editDied(${i}); event.stopImmediatePropagation()" class="text-blue-400 text-xs px-3 py-1">Edit</button>
+                        <button onclick="deleteDied(${i}); event.stopImmediatePropagation()" class="text-red-500 text-xs px-3 py-1">Delete</button>
+                    </div>
+                </div>`);
+            data.upcoming.forEach((u, i) => html += `
+                <div class="bg-black p-4 rounded-2xl cursor-pointer hover:bg-zinc-900 flex justify-between items-center">
+                    <div onclick="editUpcoming(${i})" class="flex-1"><span class="font-medium">${u.title}</span></div>
+                    <div class="flex gap-2">
+                        <button onclick="editUpcoming(${i}); event.stopImmediatePropagation()" class="text-blue-400 text-xs px-3 py-1">Edit</button>
+                        <button onclick="deleteUpcoming(${i}); event.stopImmediatePropagation()" class="text-red-500 text-xs px-3 py-1">Delete</button>
+                    </div>
+                </div>`);
+            container.innerHTML = html || `<p class="text-zinc-500 text-center py-8">No content yet – add some above!</p>`;
+        }
+
+        // ==================== FEEDBACK FORUM v2.5 ====================
+        function submitFeedback() {
+            const nameInput = document.getElementById("feedback-name");
+            const messageInput = document.getElementById("feedback-message");
+            const submitBtn = document.getElementById("feedback-submit-btn");
+            
+            const name = nameInput.value.trim() || "Anonymous";
+            const message = messageInput.value.trim();
+            
+            if (!message) {
+                showToast("Please write your idea or feedback first!");
+                return;
+            }
+            
+            const lastSubmit = localStorage.getItem("lastFeedbackTime");
+            const now = Date.now();
+            const cooldownMs = 5 * 60 * 1000;
+            
+            if (lastSubmit && (now - parseInt(lastSubmit) < cooldownMs)) {
+                const remaining = Math.ceil((cooldownMs - (now - parseInt(lastSubmit))) / 1000);
+                showToast(`Please wait ${remaining} seconds before sending another idea`);
+                startCooldownTimer(remaining);
+                return;
+            }
+            
+            const feedback = {
+                id: Date.now(),
+                name: name,
+                message: message,
+                timestamp: now,
+                read: false
+            };
+            
+            if (!data.feedbacks) data.feedbacks = [];
+            data.feedbacks.unshift(feedback);
+            
+            saveData();
+            renderFeedbackInbox();
+            
+            showToast("✅ Idea sent to admin! Thank you!");
+            
+            messageInput.value = "";
+            nameInput.value = "";
+            
+            localStorage.setItem("lastFeedbackTime", now.toString());
+            startCooldownTimer(300);
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fas fa-check"></i> <span>SENT!</span>`;
+            
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fas fa-paper-plane"></i> <span>SEND TO ADMIN</span>`;
+            }, 3000);
+        }
+
+        function startCooldownTimer(seconds) {
+            const cooldownDiv = document.getElementById("feedback-cooldown");
+            const secondsSpan = document.getElementById("cooldown-seconds");
+            const submitBtn = document.getElementById("feedback-submit-btn");
+            
+            cooldownDiv.classList.remove("hidden");
+            submitBtn.disabled = true;
+            
+            let timeLeft = seconds;
+            secondsSpan.textContent = timeLeft;
+            
+            const timer = setInterval(() => {
+                timeLeft--;
+                secondsSpan.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    cooldownDiv.classList.add("hidden");
+                    submitBtn.disabled = false;
+                    localStorage.removeItem("lastFeedbackTime");
+                }
+            }, 1000);
+        }
+
+        function renderFeedbackInbox() {
+            const container = document.getElementById("feedback-inbox");
+            const countEl = document.getElementById("feedback-count");
+            
+            if (!data.feedbacks || data.feedbacks.length === 0) {
+                container.innerHTML = `<p class="text-center py-8 text-zinc-500">No feedback yet. Users will send ideas here!</p>`;
+                countEl.textContent = "0";
+                return;
+            }
+            
+            countEl.textContent = data.feedbacks.length;
+            
+            container.innerHTML = data.feedbacks.map((f, i) => `
+                <div class="feedback-card bg-zinc-950 border ${f.read ? 'border-white/10' : 'border-red-500/40'} rounded-2xl p-5 flex flex-col md:flex-row gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="font-bold text-white">${f.name}</span>
+                            <span class="text-xs text-zinc-400">${formatTimeAgo(f.timestamp)}</span>
+                            ${!f.read ? `<span class="px-2 py-0.5 text-[10px] bg-red-500 text-white rounded">NEW</span>` : ''}
+                        </div>
+                        <p class="text-zinc-300 text-sm leading-relaxed">"${f.message}"</p>
+                    </div>
+                    
+                    <div class="flex md:flex-col gap-2 md:gap-1.5 flex-shrink-0">
+                        ${!f.read ? `
+                            <button onclick="markFeedbackRead(${i})" class="text-xs px-4 py-2 bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-colors">
+                                <i class="fas fa-check mr-1"></i> Mark Read
+                            </button>
+                        ` : ''}
+                        <button onclick="copyFeedbackToEmail(${i})" class="text-xs px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors">
+                            <i class="fas fa-envelope mr-1"></i> Email
+                        </button>
+                        <button onclick="deleteFeedback(${i})" class="text-xs px-4 py-2 border border-red-500/50 hover:bg-red-950 rounded-xl transition-colors text-red-400">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function markFeedbackRead(index) {
+            if (!data.feedbacks[index]) return;
+            data.feedbacks[index].read = true;
+            saveData();
+            renderFeedbackInbox();
+            showToast("Feedback marked as read");
+        }
+
+        function copyFeedbackToEmail(index) {
+            const f = data.feedbacks[index];
+            if (!f) return;
+            
+            const emailText = `Subject: New Feedback from Titan Speakerman Site\n\n` +
+                              `From: ${f.name}\n` +
+                              `Date: ${new Date(f.timestamp).toLocaleString()}\n\n` +
+                              `Message:\n${f.message}\n\n` +
+                              `---\nSent via Titan Speakerman Feedback Forum v2.5`;
+            
+            navigator.clipboard.writeText(emailText).then(() => {
+                showToast("📧 Feedback copied to clipboard! Paste into your email app.");
+                
+                if (!f.read) {
+                    data.feedbacks[index].read = true;
+                    saveData();
+                    renderFeedbackInbox();
+                }
+            }).catch(() => {
+                prompt("Copy this text to send via email:", emailText);
+            });
+        }
+
+        function deleteFeedback(index) {
+            if (confirm("Delete this feedback?")) {
+                data.feedbacks.splice(index, 1);
+                saveData();
+                renderFeedbackInbox();
+                showToast("Feedback deleted");
+            }
+        }
+
+        function clearAllFeedback() {
+            if (confirm("Delete ALL feedback? This cannot be undone.")) {
+                data.feedbacks = [];
+                saveData();
+                renderFeedbackInbox();
+                showToast("All feedback cleared");
+            }
+        }
+
+        // ==================== CRUD FUNCTIONS ====================
+        function addVideo() {
+            const title = document.getElementById("video-title").value.trim();
+            const input = document.getElementById("video-id").value.trim();
+            const id = extractVideoId(input);
+            if (!title || !id) return alert("Please fill title and YouTube link/ID");
+            data.videos.unshift({id, title});
+            saveData(); renderVideos(); renderAdminList();
+            showToast("Video added successfully!");
+            document.getElementById("video-title").value = "";
+            document.getElementById("video-id").value = "";
+        }
+
+        function addPopular() {
+            const title = document.getElementById("popular-title").value.trim();
+            const input = document.getElementById("popular-id").value.trim();
+            const id = extractVideoId(input);
+            if (!title || !id) return alert("Please fill title and YouTube link/ID");
+            data.popularVideos.unshift({id, title});
+            saveData(); renderPopular(); renderAdminList();
+            showToast("Popular video added!");
+            document.getElementById("popular-title").value = "";
+            document.getElementById("popular-id").value = "";
+        }
+
+        function addLeak() {
+            if (editingType === 'leak' && editingIndex !== null) { updateLeak(); return; }
+            const title = document.getElementById("leak-title").value.trim();
+            const content = document.getElementById("leak-content").value.trim();
+            const imageUrl = document.getElementById("leak-image").value.trim();
+            if (!title || !content) return alert("Please fill title and content");
+            data.leaks.unshift({id: Date.now(), title, content, timestamp: Date.now(), imageUrl});
+            saveData(); renderLeaks(); renderAdminList();
+            showToast("Leak published successfully!");
+            document.getElementById("leak-title").value = "";
+            document.getElementById("leak-content").value = "";
+            document.getElementById("leak-image").value = "";
+        }
+
+        function addDied() {
+            if (editingType === 'died' && editingIndex !== null) { updateDied(); return; }
+            const title = document.getElementById("died-title").value.trim();
+            const content = document.getElementById("died-content").value.trim();
+            const imageUrl = document.getElementById("died-image").value.trim();
+            if (!title || !content) return alert("Please fill title and content");
+            data.died.unshift({id: Date.now(), title, content, timestamp: Date.now(), imageUrl});
+            saveData(); renderDied(); renderAdminList();
+            showToast("Died leak published!");
+            document.getElementById("died-title").value = "";
+            document.getElementById("died-content").value = "";
+            document.getElementById("died-image").value = "";
+        }
+
+        function addUpcoming() {
+            if (editingType === 'upcoming' && editingIndex !== null) { updateUpcoming(); return; }
+            const title = document.getElementById("upcoming-title").value.trim();
+            const teaser = document.getElementById("upcoming-teaser").value.trim();
+            const date = document.getElementById("upcoming-date").value.trim();
+            const imageUrl = document.getElementById("upcoming-image").value.trim();
+            const progress = parseInt(document.getElementById("upcoming-progress").value) || 0;
+            if (!title || !teaser || !date) return alert("Please fill all fields");
+            data.upcoming.unshift({id: Date.now(), title, teaser, date, imageUrl, progress: Math.min(100, Math.max(0, progress))});
+            saveData(); renderUpcoming(); renderAdminList();
+            showToast("Next Drop added!");
+            document.getElementById("upcoming-title").value = "";
+            document.getElementById("upcoming-teaser").value = "";
+            document.getElementById("upcoming-date").value = "";
+            document.getElementById("upcoming-image").value = "";
+            document.getElementById("upcoming-progress").value = "0";
+        }
+
+        function updateLeak() {
+            const title = document.getElementById("leak-title").value.trim();
+            const content = document.getElementById("leak-content").value.trim();
+            const imageUrl = document.getElementById("leak-image").value.trim();
+            if (!title || !content) return alert("Please fill title and content");
+            data.leaks[editingIndex] = { ...data.leaks[editingIndex], title, content, imageUrl };
+            saveData(); renderLeaks(); renderAdminList();
+            showToast("Leak updated successfully!");
+            resetLeakForm();
+        }
+
+        function updateDied() {
+            const title = document.getElementById("died-title").value.trim();
+            const content = document.getElementById("died-content").value.trim();
+            const imageUrl = document.getElementById("died-image").value.trim();
+            if (!title || !content) return alert("Please fill title and content");
+            data.died[editingIndex] = { ...data.died[editingIndex], title, content, imageUrl };
+            saveData(); renderDied(); renderAdminList();
+            showToast("Died leak updated!");
+            resetDiedForm();
+        }
+
+        function updateUpcoming() {
+            const title = document.getElementById("upcoming-title").value.trim();
+            const teaser = document.getElementById("upcoming-teaser").value.trim();
+            const date = document.getElementById("upcoming-date").value.trim();
+            const imageUrl = document.getElementById("upcoming-image").value.trim();
+            const progress = parseInt(document.getElementById("upcoming-progress").value) || 0;
+            if (!title || !teaser || !date) return alert("Please fill all fields");
+            data.upcoming[editingIndex] = { ...data.upcoming[editingIndex], title, teaser, date, imageUrl, progress: Math.min(100, Math.max(0, progress)) };
+            saveData(); renderUpcoming(); renderAdminList();
+            showToast("Next Drop updated!");
+            resetUpcomingForm();
+        }
+
+        function resetLeakForm() {
+            editingType = null; editingIndex = null;
+            document.getElementById("leak-title").value = "";
+            document.getElementById("leak-content").value = "";
+            document.getElementById("leak-image").value = "";
+            document.getElementById("leak-btn").textContent = "Publish Leak";
+            document.getElementById("leak-btn").onclick = addLeak;
+        }
+
+        function resetDiedForm() {
+            editingType = null; editingIndex = null;
+            document.getElementById("died-title").value = "";
+            document.getElementById("died-content").value = "";
+            document.getElementById("died-image").value = "";
+            document.getElementById("died-btn").textContent = "Publish Died Leak";
+            document.getElementById("died-btn").onclick = addDied;
+        }
+
+        function resetUpcomingForm() {
+            editingType = null; editingIndex = null;
+            document.getElementById("upcoming-title").value = "";
+            document.getElementById("upcoming-teaser").value = "";
+            document.getElementById("upcoming-date").value = "";
+            document.getElementById("upcoming-image").value = "";
+            document.getElementById("upcoming-progress").value = "0";
+            document.getElementById("upcoming-btn").textContent = "Add to Next Drops";
+            document.getElementById("upcoming-btn").onclick = addUpcoming;
+        }
+
+        function deleteVideo(i) { if (confirm("Delete this video?")) { data.videos.splice(i, 1); saveData(); renderVideos(); renderAdminList(); showToast("Video deleted"); } }
+        function deletePopular(i) { if (confirm("Delete this popular video?")) { data.popularVideos.splice(i, 1); saveData(); renderPopular(); renderAdminList(); showToast("Popular video deleted"); } }
+        function deleteLeak(i) { if (confirm("Delete this leak?")) { data.leaks.splice(i, 1); saveData(); renderLeaks(); renderAdminList(); showToast("Leak deleted"); } }
+        function deleteDied(i) { if (confirm("Delete this Died leak?")) { data.died.splice(i, 1); saveData(); renderDied(); renderAdminList(); showToast("Died leak deleted"); } }
+        function deleteUpcoming(i) { if (confirm("Delete this upcoming drop?")) { data.upcoming.splice(i, 1); saveData(); renderUpcoming(); renderAdminList(); showToast("Next Drop deleted"); } }
+
+        function editLeak(i) {
+            editingType = 'leak'; editingIndex = i;
+            const l = data.leaks[i];
+            document.getElementById("leak-title").value = l.title;
+            document.getElementById("leak-content").value = l.content;
+            document.getElementById("leak-image").value = l.imageUrl || "";
+            document.getElementById("leak-btn").textContent = "Update Leak";
+            document.getElementById("leak-btn").onclick = updateLeak;
+        }
+
+        function editDied(i) {
+            editingType = 'died'; editingIndex = i;
+            const d = data.died[i];
+            document.getElementById("died-title").value = d.title;
+            document.getElementById("died-content").value = d.content;
+            document.getElementById("died-image").value = d.imageUrl || "";
+            document.getElementById("died-btn").textContent = "Update Died";
+            document.getElementById("died-btn").onclick = updateDied;
+        }
+
+        function editUpcoming(i) {
+            editingType = 'upcoming'; editingIndex = i;
+            const u = data.upcoming[i];
+            document.getElementById("upcoming-title").value = u.title;
+            document.getElementById("upcoming-teaser").value = u.teaser;
+            document.getElementById("upcoming-date").value = u.date;
+            document.getElementById("upcoming-image").value = u.imageUrl || "";
+            document.getElementById("upcoming-progress").value = u.progress || 0;
+            document.getElementById("upcoming-btn").textContent = "Update Next Drop";
+            document.getElementById("upcoming-btn").onclick = updateUpcoming;
+        }
+
+        function saveSettings() {
+            data.channelName = document.getElementById("settings-name").value.trim() || data.channelName;
+            data.description = document.getElementById("settings-desc").value.trim() || data.description;
+            const featured = document.getElementById("settings-featured").value.trim();
+            if (featured) data.featuredVideoId = extractVideoId(featured);
+            saveData(); loadData(); renderAdminList();
+            showToast("Settings saved!");
+        }
+
+        function exportData() {
+            const json = JSON.stringify(data, null, 2);
+            navigator.clipboard.writeText(json).then(() => showToast("Data copied to clipboard!"));
+        }
+
+        function importData() {
+            const json = prompt("Paste your exported JSON here:");
+            if (!json) return;
+            try {
+                const imported = JSON.parse(json);
+                data = { ...data, ...imported };
+                saveData();
+                loadData();
+                renderAll();
+                showToast("Data imported successfully!");
+            } catch(e) { alert("❌ Invalid JSON"); }
+        }
+
+        function showAdmin() {
+            const pass = prompt("Enter admin password:");
+            if (pass === currentPassword) {
+                document.getElementById("admin-panel").classList.add("logged-in");
+                document.getElementById("settings-name").value = data.channelName;
+                document.getElementById("settings-desc").value = data.description;
+                document.getElementById("settings-featured").value = data.featuredVideoId;
+                renderAdminList();
+                renderFeedbackInbox();
+            } else alert("Wrong password");
+        }
+
+        function hideAdmin() {
+            document.getElementById("admin-panel").classList.remove("logged-in");
+            editingType = null;
+            editingIndex = null;
+        }
+
+        function logout() { hideAdmin(); }
+
+        // ==================== PARTICLES + INIT ====================
+        function createParticles() {
+            const canvas = document.getElementById("particles");
+            const ctx = canvas.getContext("2d");
+            let particles = [];
+            let mouse = { x: null, y: null, radius: 160 };
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener("resize", resizeCanvas);
+            resizeCanvas();
+            
+            window.addEventListener("mousemove", (e) => {
+                mouse.x = e.x;
+                mouse.y = e.y;
+            });
+            window.addEventListener("mouseout", () => {
+                mouse.x = null;
+                mouse.y = null;
+            });
+            
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 3.5 + 1.2;
+                    this.speedX = Math.random() * 0.8 - 0.4;
+                    this.speedY = Math.random() * 0.8 - 0.4;
+                    this.color = Math.random() > 0.6 ? "#ff0000" : "#ff6600";
+                    this.alpha = Math.random() * 0.6 + 0.4;
+                }
+                update() {
+                    if (mouse.x !== null && mouse.y !== null) {
+                        const dx = mouse.x - this.x;
+                        const dy = mouse.y - this.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        if (distance < mouse.radius && distance > 0) {
+                            const force = (mouse.radius - distance) / mouse.radius;
+                            this.speedX += (dx / distance) * force * 0.65;
+                            this.speedY += (dy / distance) * force * 0.65;
+                        }
+                    }
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                    if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+                    this.speedX *= 0.985;
+                    this.speedY *= 0.985;
+                }
+                draw() {
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+                    ctx.fillStyle = this.color;
+                    ctx.shadowBlur = 18;
+                    ctx.shadowColor = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+            
+            function initParticles() {
+                particles = [];
+                const count = Math.floor(Math.min(window.innerWidth, window.innerHeight) / 3.1);
+                for (let i = 0; i < count; i++) {
+                    particles.push(new Particle());
+                }
+            }
+            
+            function connectParticles() {
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        if (distance < 95) {
+                            ctx.save();
+                            ctx.strokeStyle = `rgba(255, 80, 50, ${0.38 * (1 - distance / 95)})`;
+                            ctx.lineWidth = 0.9;
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+                    }
+                }
+            }
+            
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                connectParticles();
+                requestAnimationFrame(animateParticles);
+            }
+            
+            initParticles();
+            animateParticles();
+        }
+
+        function setupSmoothScroll() {
+            const navLinks = document.querySelectorAll('.nav-link, #mobile-menu a');
+            navLinks.forEach(link => {
+                link.addEventListener("click", function(e) {
+                    const href = this.getAttribute("href");
+                    if (href && href.startsWith("#")) {
+                        e.preventDefault();
+                        const target = document.querySelector(href);
+                        if (target) {
+                            const navHeight = 80;
+                            const elementPosition = target.getBoundingClientRect().top;
+                            const offsetPosition = elementPosition + window.scrollY - navHeight;
+                           
+                            window.scrollTo({
+                                top: offsetPosition,
+                                behavior: "smooth"
+                            });
+                           
+                            const mobileMenu = document.getElementById("mobile-menu");
+                            if (!mobileMenu.classList.contains("hidden")) {
+                                mobileMenu.classList.add("hidden");
+                                document.getElementById("hamburger").innerHTML = `<i class="fas fa-bars"></i>`;
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        function init() {
+            loadData();
+            renderAll();
+            createParticles();
+            setupSearch();
+            setupSmoothScroll();
+            
+            const lastSubmit = localStorage.getItem("lastFeedbackTime");
+            if (lastSubmit) {
+                const now = Date.now();
+                const cooldownMs = 5 * 60 * 1000;
+                const remaining = Math.ceil((cooldownMs - (now - parseInt(lastSubmit))) / 1000);
+                if (remaining > 0) {
+                    const submitBtn = document.getElementById("feedback-submit-btn");
+                    submitBtn.disabled = true;
+                    startCooldownTimer(remaining);
+                }
+            }
+            
+            const hamburger = document.getElementById("hamburger");
+            const mobileMenu = document.getElementById("mobile-menu");
+            hamburger.addEventListener("click", () => {
+                const isOpen = mobileMenu.classList.toggle("hidden");
+                hamburger.innerHTML = isOpen ? `<i class="fas fa-times"></i>` : `<i class="fas fa-bars"></i>`;
+                if (!isOpen) {
+                    mobileMenu.innerHTML = `
+                        <a href="#home" class="nav-link hover:text-red-500">Home</a>
+                        <a href="#videos" class="nav-link hover:text-red-500">Videos</a>
+                        <a href="#popular" class="nav-link hover:text-red-500">Most Popular</a>
+                        <a href="#leaks" class="nav-link hover:text-red-500">Leaks</a>
+                        <a href="#died" class="nav-link hover:text-orange-500">Died</a>
+                        <a href="#upcoming" class="nav-link hover:text-red-500">Next Drops</a>
+                        <a href="#feedback" class="nav-link hover:text-red-500 font-semibold">Feedback Forum</a>
+                    `;
+                    setupSmoothScroll();
+                }
+            });
+            
+            document.getElementById("nav-brand").addEventListener("dblclick", showAdmin);
+            
+            const sections = document.querySelectorAll('.section');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('visible');
+                });
+            }, { threshold: 0.15 });
+            sections.forEach(section => observer.observe(section));
+            
+            setInterval(() => {
+                renderLeaks();
+                renderDied();
+                applySearchFilter();
+            }, 30000);
+            
+            console.log("%c[Titan Speakerman] v2.5 loaded successfully with new Firebase project!", "color:#22c55e");
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
